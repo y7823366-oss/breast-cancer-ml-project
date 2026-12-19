@@ -25,7 +25,8 @@ from sklearn.tree import DecisionTreeClassifier, plot_tree
 from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix
 
-# إصلاح طباعة اللغة العربية في نافذة الأوامر على ويندوز (Windows)
+#ggggggggggggggggggggggggggggggggg
+#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
