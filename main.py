@@ -26,6 +26,7 @@ from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix
 
 #ggggggggggggggggggggggggggggggggg
+#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
