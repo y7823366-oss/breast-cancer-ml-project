@@ -1,0 +1,99 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+
+\title{\textbf{Analyse de Données Médicales} \\ Classification du Cancer du Sein (Wisconsin Diagnostic) \\ par ACP/ACI, KNN, Arbre de Décision et SVM}
+\author{Projet TP --- Analyse de Données Médicales}
+\date{Décembre 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Description de la base de données}
+La base de données utilisée est \textbf{Breast Cancer Wisconsin (Diagnostic) -- WDBC}. Elle contient les caractéristiques numériques extraites d'images numérisées de ponctions à l'aiguille fine (FNA) de masses mammaires :
+\begin{itemize}
+    \item \textbf{Nombre total d'instances (patients)} : 569.
+    \item \textbf{Nombre d'attributs} : 32 colonnes (1 identifiant \texttt{id}, 1 diagnostic \texttt{diagnosis} et 30 caractéristiques numériques : moyenne, erreur standard et valeur maximale de 10 mesures cellulaires telles que le rayon, le périmètre, l'aire, la texture et la concavité).
+    \item \textbf{Répartition des classes} : 357 cas bénins (\texttt{B}, 62{,}7\%) et 212 cas malins (\texttt{M}, 37{,}3\%).
+\end{itemize}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.65\textwidth]{../plots/01_class_distribution.png}
+    \caption{Répartition des classes (Bénin vs Malin) dans la base WDBC.}
+\end{figure}
+
+\section{Prétraitement des données}
+Les étapes de nettoyage et de préparation suivantes ont été effectuées en Python (\texttt{pandas} et \texttt{scikit-learn}) :
+\begin{enumerate}
+    \item Vérification des valeurs manquantes (0 valeur manquante) et des doublons (0 doublon).
+    \item Suppression de la colonne \texttt{id}, qui n'apporte aucune information médicale.
+    \item Encodage de la variable cible : \texttt{M (Malin)} $\rightarrow$ \texttt{1} (classe positive à détecter) et \texttt{B (Bénin)} $\rightarrow$ \texttt{0}.
+\end{enumerate}
+
+\section{Préparation de la BDD : Séparation et Standardisation}
+Les données ont été séparées en caractéristiques d'entrée $X$ (30 variables) et étiquette cible $y$, puis divisées en deux ensembles stratifiés :
+\begin{itemize}
+    \item \textbf{Ensemble d'apprentissage (80\%)} : 455 patients.
+    \item \textbf{Ensemble de test (20\%)} : 114 patients (72 bénins et 42 malins).
+\end{itemize}
+Une standardisation (\texttt{StandardScaler}, moyenne nulle et écart-type unitaire) a été ajustée uniquement sur l'ensemble d'apprentissage puis appliquée au test afin d'éviter toute fuite de données (\textit{data leakage}).
+
+\section{Application de l'ACP (PCA) et comparaison avec l'ACI (ICA)}
+L'Analyse en Composantes Principales (\textbf{ACP}) a permis de réduire les 30 variables d'origine à \textbf{10 composantes principales} tout en conservant \textbf{95{,}21\%} de la variance totale. Une Analyse en Composantes Indépendantes (\textbf{ACI} via \texttt{FastICA}, 10 composantes) a également été testée à titre comparatif.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.48\textwidth]{../plots/02_pca_2d.png}
+    \includegraphics[width=0.48\textwidth]{../plots/03_pca_variance.png}
+    \caption{Projection ACP en 2D (à gauche) et variance expliquée cumulée (à droite).}
+\end{figure}
+
+\section{Classification : KNN, Arbre de Décision et SVM}
+Trois classifieurs supervisés ont été entraînés sur les données réduites par ACP et évalués sur l'ensemble de test (114 patients) :
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{lcccccc}
+        \toprule
+        \textbf{Modèle} & \textbf{Exactitude} & \textbf{Sensibilité} & \textbf{Spécificité} & \textbf{Précision} & \textbf{FN} & \textbf{FP} \\
+        \midrule
+        KNN ($k=5$) + ACP        & 95{,}61\% & 90{,}48\% & 98{,}61\% & 97{,}44\% & 4 & 1 \\
+        Arbre de décision + ACP  & 95{,}61\% & 90{,}48\% & 98{,}61\% & 97{,}44\% & 4 & 1 \\
+        SVM (Linéaire) + ACP     & \textbf{96{,}49\%} & \textbf{92{,}86\%} & \textbf{98{,}61\%} & \textbf{97{,}50\%} & \textbf{3} & \textbf{1} \\
+        SVM (Linéaire) + ACI     & \textbf{98{,}25\%} & \textbf{95{,}24\%} & \textbf{100{,}0\%} & \textbf{100{,}0\%} & \textbf{2} & \textbf{0} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Performances comparées des classifieurs sur l'ensemble de test (114 patients).}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../plots/04_confusion_matrices.png}
+    \caption{Matrices de confusion des trois modèles après ACP.}
+\end{figure}
+
+\section{Comment défendre ce programme devant un médecin ?}
+Pour convaincre un clinicien de la pertinence et de la sécurité d'un tel outil, quatre arguments médicaux clés sont mis en avant :
+\begin{enumerate}
+    \item \textbf{Priorité à la Sensibilité (Recall) et réduction des Faux Négatifs (FN)} : manquer un cancer malin (FN) met la vie du patient en danger, alors qu'un Faux Positif (FP) conduit simplement à un examen complémentaire. Le modèle SVM minimise le nombre de FN tout en conservant une spécificité élevée.
+    \item \textbf{Explicabilité clinique} : au-delà des scores globaux, un arbre de décision peu profond (profondeur 3) entraîné sur les mesures cellulaires réelles permet au médecin de vérifier visuellement les seuils utilisés (ex. \texttt{perimeter\_worst}, \texttt{concave\_points\_worst}, \texttt{area\_worst}).
+    \item \textbf{Validation rigoureuse sans fuite de données} : l'évaluation porte exclusivement sur 114 patients inédits.
+    \item \textbf{Système d'aide au diagnostic} : l'algorithme ne remplace jamais le médecin ; il agit comme un second regard rapide pour prioriser les cas à risque.
+\end{enumerate}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../plots/05_doctor_decision_tree.png}
+    \caption{Arbre de décision médical simplifié (profondeur 3) pour l'interprétation clinique.}
+\end{figure}
+
+\end{document}
